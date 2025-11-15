@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplicação de Auxílio Policial Móvel</title>
+    <!-- Carregar Tailwind CSS para um design responsivo e moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Configuração de Fonte e Estilos Base */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Fundo cinza claro */
+        }
+        /* Estilos personalizados para o layout móvel */
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        /* Estilização para o botão de partilha/cópia */
+        .share-button {
+            transition: all 0.3s ease;
+        }
+        .share-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        /* Estilo para a lista de visualização */
+        .occurrence-item {
+            border-left: 5px solid #3b82f6; /* Borda azul para destaque */
+        }
+        .main-action-button {
+            transition: all 0.2s ease-in-out;
+            transform: scale(1);
+        }
+        .main-action-button:hover {
+            transform: scale(1.02);
+        }
+        /* Estilo para o escudo no cabeçalho (O LOGOTIPO SIMBÓLICO) */
+        .psp-shield-svg {
+            /* Tamanho e cor principal destacados */
+            width: 50px; /* Aumentado para mais destaque */
+            height: 50px; /* Aumentado para mais destaque */
+            color: #1d4ed8; /* Cor principal - Azul PSP */
+            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.2)); /* Adicionar sombra para profundidade */
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-200">
+
+    <div id="app" class="app-container p-4">
+
+        <!-- Cabeçalho e Navegação Principal (COM O LOGOTIPO SIMBÓLICO DO ESCUDO) -->
+        <header class="mb-6 pb-3 border-b-2 border-blue-500 flex items-center justify-center space-x-4">
+            
+            <!-- Símbolo da Polícia (PSP) - SVG Inline (Representação simbólica do logótipo) -->
+            <svg class="psp-shield-svg" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                <!-- Fundo do Escudo -->
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 4.402 2 7.737C2 12.02 7.375 18.237 12 22C16.625 18.237 22 12.02 22 7.737C22 4.402 17.523 2 12 2ZM12 17C10.74 17 9.53 16.53 8.65 15.65C7.77 14.77 7.3 13.56 7.3 12.3C7.3 11.04 7.77 9.83 8.65 8.95C9.53 8.07 10.74 7.6 12 7.6C13.26 7.6 14.47 8.07 15.35 8.95C16.23 9.83 16.7 11.04 16.7 12.3C16.7 13.56 16.23 14.77 15.35 15.65C14.47 16.53 13.26 17 12 17Z" fill="#1D4ED8"/>
+                <!-- Estrela no Centro (simbolizando a ordem) -->
+                <path d="M12 10.5L13.5 13.5L17 14L14.5 16.5L15 20L12 18L9 20L9.5 16.5L7 14L10.5 13.5L12 10.5Z" fill="#F59E0B"/>
+            </svg>
+            
+            <div class="text-center">
+                <h1 class="text-3xl font-bold text-blue-700">Auxílio PSP Móvel</h1>
+                <p class="text-center text-sm text-gray-500">Registo de Ocorrências e Identificação</p>
+            </div>
+        </header>
+
+        <!-- Área de Mensagens (para feedback ao utilizador, como guardar ou partilhar) -->
+        <div id="message-area" class="fixed top-0 left-0 right-0 z-50 p-4 hidden">
+            <div class="max-w-md mx-auto bg-green-500 text-white p-3 rounded-lg text-center shadow-lg transition-all duration-300" role="alert">
+                <span id="message-text"></span>
+            </div>
+        </div>
+
+        <!-- Botões de Navegação -->
+        <div class="flex justify-center gap-2 mb-6">
+            <button onclick="showView('home-view')" id="btn-home-view" class="bg-blue-600 text-white px-3 py-2 rounded-lg font-semibold hover:bg-blue-700 shadow-lg transition-colors duration-200">
+                Inicial
+            </button>
+            <button onclick="showView('form-view')" id="btn-form-view" class="bg-gray-200 text-gray-800 px-3 py-2 rounded-lg font-semibold hover:bg-gray-300 shadow-md transition-colors duration-200">
+                Novo Registo
+            </button>
+            <button onclick="showView('list-view')" id="btn-list-view" class="bg-gray-200 text-gray-800 px-3 py-2 rounded-lg font-semibold hover:bg-gray-300 shadow-md transition-colors duration-200">
+                Visualizar
+            </button>
+        </div>
+        
+        <!-- 0. Página Inicial (Home View) -->
+        <div id="home-view" class="hidden text-center">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">Bem-vindo(a)!</h2>
+            <p class="text-gray-600 mb-8">Esta aplicação permite-lhe registar rapidamente dados de identificação e ocorrências no terreno, mantendo os registos seguros no seu dispositivo móvel.</p>
+            
+            <div class="space-y-4">
+                <!-- Botão de Ação Primária -->
+                <button onclick="showView('form-view')" class="main-action-button w-full bg-blue-600 text-white px-6 py-4 rounded-xl font-bold text-xl shadow-xl hover:bg-blue-700 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Iniciar Novo Registo
+                </button>
+
+                <!-- Botão de Ação Secundária -->
+                <button onclick="showView('list-view')" class="main-action-button w-full bg-gray-200 text-gray-800 px-6 py-3 rounded-xl font-bold text-lg shadow-md hover:bg-gray-300 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                    </svg>
+                    Ver Registos Guardados
+                </button>
+            </div>
+        </div>
+
+        <!-- 1. Formulário de Registo (Novo Registo) -->
+        <div id="form-view" class="hidden">
+            <form id="registration-form" class="space-y-6">
+                
+                <!-- SECÇÃO 1: Dados de Identificação -->
+                <section class="p-4 sm:p-6 bg-blue-50 border border-blue-200 rounded-xl shadow-inner space-y-4">
+                    <h2 class="text-xl font-bold text-blue-800 border-b border-blue-300 pb-2">1. Dados de Identificação</h2>
+                    
+                    <!-- Identificação da Pessoa (Classificação) -->
+                    <div>
+                        <label for="classificacao" class="block text-sm font-medium text-gray-700">Classificação da Pessoa <span class="text-red-500">*</span></label>
+                        <select id="classificacao" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                            <option value="">Selecione a classificação</option>
+                            <option value="Suspeito">Suspeito</option>
+                            <option value="Vitima">Vítima</option>
+                            <option value="Testemunha">Testemunha</option>
+                            <option value="Outro">Outro</option>
+                        </select>
+                    </div>
+
+                    <!-- Nome Completo -->
+                    <div>
+                        <label for="nome" class="block text-sm font-medium text-gray-700">Nome Completo <span class="text-red-500">*</span></label>
+                        <input type="text" id="nome" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: João Silva">
+                    </div>
+
+                    <!-- Tipo, Número e Validade do Documento -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="tipoDocumento" class="block text-sm font-medium text-gray-700">Tipo de Documento <span class="text-red-500">*</span></label>
+                            <select id="tipoDocumento" required class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                <option value="">Selecione o tipo</option>
+                                <option value="Cartão Cidadão">Cartão Cidadão</option>
+                                <option value="Passaporte">Passaporte</option>
+                                <option value="Titulo de Residência">Título de Residência</option>
+                                <option value="Carta de Condução">Carta de Condução</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="numeroDocumento" class="block text-sm font-medium text-gray-700">Número <span class="text-red-500">*</span></label>
+                            <input type="text" id="numeroDocumento" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: 12345678 9 ZZ0">
+                        </div>
+                        <div>
+                            <label for="validadeDocumento" class="block text-sm font-medium text-gray-700">Validade Documento</label>
+                            <input type="date" id="validadeDocumento" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- Data de Nascimento e Estado Civil -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="dataNascimento" class="block text-sm font-medium text-gray-700">Data de Nascimento <span class="text-red-500">*</span></label>
+                            <input type="date" id="dataNascimento" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="estadoCivil" class="block text-sm font-medium text-gray-700">Estado Civil</label>
+                            <select id="estadoCivil" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md shadow-sm">
+                                <option value="">Não Aplicável</option>
+                                <option value="Solteiro">Solteiro(a)</option>
+                                <option value="Casado">Casado(a)</option>
+                                <option value="Divorciado">Divorciado(a)</option>
+                                <option value="Viúvo">Viúvo(a)</option>
+                                <option value="União de Facto">União de Facto</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Filiação (Pai e Mãe) -->
+                    <div>
+                        <label for="filiacao" class="block text-sm font-medium text-gray-700">Filiação (Nome do Pai e Mãe)</label>
+                        <input type="text" id="filiacao" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: Pai: António Silva, Mãe: Maria Costa">
+                    </div>
+
+                    <!-- Profissão e Naturalidade -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="profissao" class="block text-sm font-medium text-gray-700">Profissão</label>
+                            <input type="text" id="profissao" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: Eletricista">
+                        </div>
+                        <div>
+                            <label for="naturalidade" class="block text-sm font-medium text-gray-700">Naturalidade</label>
+                            <input type="text" id="naturalidade" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: Lisboa">
+                        </div>
+                    </div>
+
+                    <!-- Morada e Contacto Telefónico -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="morada" class="block text-sm font-medium text-gray-700">Morada</label>
+                            <input type="text" id="morada" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: Rua da Liberdade, 10">
+                        </div>
+                        <div>
+                            <label for="contacto" class="block text-sm font-medium text-gray-700">Contato Telefónico</label>
+                            <input type="tel" id="contacto" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Ex: 912345678">
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- SECÇÃO 2: Dados da Ocorrência -->
+                <section class="p-4 sm:p-6 bg-gray-50 border border-gray-200 rounded-xl shadow-inner space-y-4">
+                    <h2 class="text-xl font-bold text-gray-800 border-b border-gray-300 pb-2">2. Dados da Ocorrência</h2>
+
+                    <!-- Data e Hora da Ocorrência -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="dataOcorrencia" class="block text-sm font-medium text-gray-700">Data da Ocorrência <span class="text-red-500">*</span></label>
+                            <input type="date" id="dataOcorrencia" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="horaOcorrencia" class="block text-sm font-medium text-gray-700">Hora da Ocorrência <span class="text-red-500">*</span></label>
+                            <input type="time" id="horaOcorrencia" required class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                    </div>
+
+                    <!-- NOVO CAMPO: Foto da Prova -->
+                    <div class="pt-2">
+                        <label for="fotoOcorrencia" class="block text-sm font-medium text-gray-700 mb-1">Foto da Prova (Opcional)</label>
+                        <input type="file" id="fotoOcorrencia" accept="image/*" capture="camera"
+                            class="block w-full text-sm text-gray-500
+                                file:mr-4 file:py-2 file:px-4
+                                file:rounded-full file:border-0
+                                file:text-sm file:font-semibold
+                                file:bg-blue-50 file:text-blue-700
+                                hover:file:bg-blue-100"
+                        />
+                        <p class="text-xs text-gray-500 mt-1">Use a câmara do telemóvel para capturar a prova.</p>
+                        <!-- Pré-visualização da imagem -->
+                        <img id="image-preview" class="mt-2 hidden w-full h-auto max-h-40 object-contain rounded-lg border border-gray-300" alt="Pré-visualização da imagem capturada." />
+                    </div>
+
+                    <!-- Descrição da Ocorrência (Campo opcional, mas útil) -->
+                    <div>
+                        <label for="descricaoOcorrencia" class="block text-sm font-medium text-gray-700">Descrição Breve da Ocorrência</label>
+                        <textarea id="descricaoOcorrencia" rows="3" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-3 focus:ring-blue-500 focus:border-blue-500" placeholder="Descreva brevemente o contexto da abordagem ou ocorrência."></textarea>
+                    </div>
+                </section>
+
+                <!-- Botões de Ação -->
+                <div class="flex flex-col gap-3 pt-4">
+                    <button type="submit" class="share-button bg-green-600 text-white px-5 py-3 rounded-xl font-bold text-lg hover:bg-green-700 shadow-xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 inline mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg>
+                        Guardar Registo
+                    </button>
+                    <button type="button" onclick="resetForm()" class="bg-gray-400 text-white px-5 py-2 rounded-xl font-bold hover:bg-gray-500 shadow-md">
+                        Limpar Formulário
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 2. Visualização de Registos -->
+        <div id="list-view" class="hidden">
+            <h2 class="text-xl font-bold mb-4 text-gray-700 border-b pb-2">Registos Guardados (<span id="record-count">0</span>)</h2>
+            <div id="records-list" class="space-y-4">
+                <!-- Os registos serão injetados aqui pelo JavaScript -->
+            </div>
+            <div id="no-records-message" class="text-center p-8 text-gray-500 hidden">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto mb-2 text-blue-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                </svg>
+                <p>Ainda não há registos guardados localmente.</p>
+                <button onclick="showView('form-view')" class="mt-4 text-blue-600 hover:underline">Criar o primeiro registo</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variável de controlo para o armazenamento local
+        const STORAGE_KEY = 'policia_registos';
+        
+        // Elementos globais
+        const imagePreview = document.getElementById('image-preview');
+        const fotoOcorrenciaInput = document.getElementById('fotoOcorrencia');
+
+        /**
+         * Exibe uma mensagem de feedback temporária ao utilizador.
+         * @param {string} message - A mensagem a exibir.
+         * @param {string} type - 'success' ou 'error' para cores.
+         */
+        function showMessage(message, type = 'success') {
+            const messageArea = document.getElementById('message-area');
+            const messageText = document.getElementById('message-text');
+            
+            messageText.textContent = message;
+            
+            // Remove previous classes and sets base visibility
+            messageArea.classList.remove('hidden');
+            messageArea.children[0].className = `max-w-md mx-auto text-white p-3 rounded-lg text-center shadow-lg transition-all duration-300 ${type === 'success' ? 'bg-green-600' : 'bg-red-600'}`;
+
+
+            setTimeout(() => {
+                messageArea.classList.add('hidden');
+            }, 3000);
+        }
+
+        /**
+         * Carrega os registos do localStorage.
+         * @returns {Array} Lista de registos.
+         */
+        function loadRecords() {
+            try {
+                const records = localStorage.getItem(STORAGE_KEY);
+                return records ? JSON.parse(records) : [];
+            } catch (e) {
+                console.error("Erro ao carregar registos:", e);
+                return [];
+            }
+        }
+
+        /**
+         * Guarda os registos no localStorage.
+         * @param {Array} records - Lista de registos a guardar.
+         */
+        function saveRecords(records) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            } catch (e) {
+                console.error("Erro ao guardar registos:", e);
+                showMessage("Erro ao guardar os dados no telemóvel.", 'error');
+            }
+        }
+
+        /**
+         * Alterna entre as vistas do formulário, lista e inicial.
+         * @param {string} viewId - 'home-view', 'form-view' ou 'list-view'.
+         */
+        function showView(viewId) {
+            // Esconder todas as vistas
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('form-view').classList.add('hidden');
+            document.getElementById('list-view').classList.add('hidden');
+            
+            // Mostrar a vista solicitada
+            document.getElementById(viewId).classList.remove('hidden');
+
+            // Atualizar estilos dos botões de navegação
+            const buttons = ['btn-home-view', 'btn-form-view', 'btn-list-view'];
+            buttons.forEach(btnId => {
+                const btn = document.getElementById(btnId);
+                btn.classList.remove('bg-blue-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-800');
+            });
+            
+            // Destacar o botão ativo
+            const activeBtnId = 'btn-' + viewId;
+            document.getElementById(activeBtnId).classList.remove('bg-gray-200', 'text-gray-800');
+            document.getElementById(activeBtnId).classList.add('bg-blue-600', 'text-white');
+
+            if (viewId === 'list-view') {
+                renderRecordsList(); // Renderiza a lista sempre que o utilizador a visualiza
+            }
+            window.scrollTo(0, 0); // Rolar para o topo ao mudar de vista
+        }
+        
+        /**
+         * Limpa o formulário de registo.
+         */
+        function resetForm() {
+            document.getElementById('registration-form').reset();
+            // Também re-inicializa data/hora após limpar
+            initializeDateTimeFields();
+            // Limpa a pré-visualização da imagem
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            showMessage('Formulário limpo com sucesso.', 'success');
+        }
+
+        /**
+         * Converte um registo em texto formatado para partilha.
+         * @param {Object} record - O objeto de registo.
+         * @returns {string} O texto formatado.
+         */
+        function formatRecordForSharing(record) {
+            // Obter data e hora formatadas
+            const [dataOcorrencia, horaOcorrencia] = record.dataOcorrencia.split('|');
+            const dataNascimento = record.dataNascimento ? new Date(record.dataNascimento + 'T00:00:00').toLocaleDateString('pt-PT') : 'N/A';
+            const validadeDocumento = record.validadeDocumento ? new Date(record.validadeDocumento + 'T00:00:00').toLocaleDateString('pt-PT') : 'N/A';
+
+            let text = `*** REGISTO DE OCORRÊNCIA POLICIAL ***\n\n`;
+            text += `Classificação: ${record.classificacao}\n`;
+            text += `Nome: ${record.nome}\n`;
+            text += `Data de Nascimento: ${dataNascimento}\n`;
+            text += `Estado Civil: ${record.estadoCivil || 'N/A'}\n`;
+            text += `Profissão: ${record.profissao || 'N/A'}\n`;
+            text += `Filiação: ${record.filiacao || 'N/A'}\n`;
+            text += `Naturalidade: ${record.naturalidade || 'N/A'}\n\n`;
+
+            text += `--- DOCUMENTO ---\n`;
+            text += `Tipo: ${record.tipoDocumento}\n`;
+            text += `Número: ${record.numeroDocumento}\n`;
+            text += `Validade: ${validadeDocumento}\n\n`;
+
+            text += `--- CONTACTO / MORADA ---\n`;
+            text += `Morada: ${record.morada || 'N/A'}\n`;
+            text += `Contacto Telefónico: ${record.contacto || 'N/A'}\n\n`;
+
+            text += `--- OCORRÊNCIA ---\n`;
+            text += `Data: ${dataOcorrencia}\n`;
+            text += `Hora: ${horaOcorrencia}\n`;
+            text += `Descrição: ${record.descricaoOcorrencia || 'Sem descrição breve'}\n`;
+            
+            // Indica se existe imagem, mas não envia o conteúdo base64
+            if (record.fotoBase64) {
+                 text += `Foto: Sim (Anexada no registo eletrónico)\n\n`;
+            } else {
+                 text += `Foto: Não\n\n`;
+            }
+
+            text += `***************************************`;
+
+            return text;
+        }
+
+        /**
+         * Função para partilhar o registo (usa o Clipboard API como fallback)
+         * @param {Object} record - O objeto de registo a partilhar.
+         */
+        function shareRecord(record) {
+            const shareText = formatRecordForSharing(record);
+
+            // Tenta usar a API de partilha nativa do telemóvel (Web Share API)
+            if (navigator.share) {
+                navigator.share({
+                    title: `Registo de Ocorrência: ${record.nome}`,
+                    text: shareText,
+                }).then(() => {
+                    showMessage('Registo partilhado com sucesso!');
+                }).catch((error) => {
+                    // Se falhar (ex: utilizador cancelou), tenta copiar
+                    copyToClipboard(shareText, true);
+                });
+            } else {
+                // Fallback: Copiar o texto para a área de transferência
+                copyToClipboard(shareText, false);
+            }
+        }
+
+        /**
+         * Copia o texto para a área de transferência (fallback para partilha).
+         * @param {string} text - O texto a copiar.
+         * @param {boolean} isFallback - Se for chamado após uma falha de 'navigator.share'.
+         */
+        function copyToClipboard(text, isFallback) {
+            // Usar document.execCommand('copy') devido a restrições de iFrame/ambiente
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed'; 
+            textarea.style.opacity = 0; // Esconder o textarea
+            document.body.appendChild(textarea);
+            textarea.focus();
+            textarea.select();
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    const message = isFallback ? 'A partilha falhou. Conteúdo copiado para a área de transferência.' : 'Conteúdo copiado para a área de transferência.';
+                    showMessage(message);
+                } else {
+                    showMessage('Não foi possível copiar o conteúdo.', 'error');
+                }
+            } catch (err) {
+                console.error('Erro ao tentar copiar: ', err);
+                showMessage('Erro ao tentar copiar o conteúdo.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * Lida com a leitura do ficheiro de imagem e conversão para Base64.
+         */
+        function handleFileSelection() {
+            const file = fotoOcorrenciaInput.files[0];
+            if (!file) {
+                imagePreview.src = '';
+                imagePreview.classList.add('hidden');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // Guarda o URL Base64 para ser usado mais tarde
+                fotoOcorrenciaInput.dataset.base64 = e.target.result; 
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('hidden');
+            };
+            reader.onerror = function(e) {
+                console.error("Erro ao ler o ficheiro:", e);
+                showMessage("Erro ao carregar a imagem.", 'error');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        /**
+         * Submete o formulário, guarda o registo e limpa os campos.
+         */
+        document.getElementById('registration-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            
+            const records = loadRecords();
+            const form = event.target;
+            
+            // Obter o Base64 da imagem, se existir
+            const fotoBase64Data = fotoOcorrenciaInput.dataset.base64 || null;
+
+            // Criar o objeto de registo com os dados do formulário
+            const newRecord = {
+                id: Date.now(), // ID único baseado no timestamp
+                classificacao: form.classificacao.value,
+                nome: form.nome.value,
+                tipoDocumento: form.tipoDocumento.value,
+                numeroDocumento: form.numeroDocumento.value,
+                validadeDocumento: form.validadeDocumento.value,
+                dataNascimento: form.dataNascimento.value,
+                estadoCivil: form.estadoCivil.value,
+                profissao: form.profissao.value,
+                filiacao: form.filiacao.value,
+                naturalidade: form.naturalidade.value,
+                morada: form.morada.value,
+                contacto: form.contacto.value,
+                // Dados da Ocorrência
+                dataOcorrencia: `${form.dataOcorrencia.value}|${form.horaOcorrencia.value}`,
+                descricaoOcorrencia: form.descricaoOcorrencia.value,
+                // NOVO CAMPO DA FOTO
+                fotoBase64: fotoBase64Data, 
+                dataRegisto: new Date().toISOString() // Timestamp de quando foi guardado
+            };
+
+            // Adicionar o novo registo e guardar
+            records.unshift(newRecord); // Adicionar no início para ser o primeiro a aparecer
+            saveRecords(records);
+            
+            // Feedback e limpeza
+            showMessage(`Registo de ${newRecord.nome} guardado com sucesso!`);
+            
+            // Limpa o formulário, incluindo o input de ficheiro e a pré-visualização
+            form.reset();
+            initializeDateTimeFields(); 
+            imagePreview.src = '';
+            imagePreview.classList.add('hidden');
+            delete fotoOcorrenciaInput.dataset.base64; // Remover o dado Base64 do input
+            
+            // Atualizar contagem na vista de lista
+            document.getElementById('record-count').textContent = records.length;
+        });
+
+        /**
+         * Renderiza a lista de registos guardados para a vista de visualização.
+         */
+        function renderRecordsList() {
+            const records = loadRecords();
+            const listContainer = document.getElementById('records-list');
+            const recordCount = document.getElementById('record-count');
+            const noRecordsMessage = document.getElementById('no-records-message');
+            
+            listContainer.innerHTML = '';
+            recordCount.textContent = records.length;
+
+            if (records.length === 0) {
+                noRecordsMessage.classList.remove('hidden');
+                return;
+            } else {
+                noRecordsMessage.classList.add('hidden');
+            }
+
+            records.forEach(record => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'occurrence-item p-4 bg-gray-50 rounded-lg shadow-md hover:shadow-lg transition-shadow duration-200 border-l-4 border-blue-500';
+
+                const [dataOcorrencia, horaOcorrencia] = record.dataOcorrencia.split('|');
+
+                // Badge de foto para indicar a presença de imagem
+                const photoBadge = record.fotoBase64 
+                    ? `<span class="text-xs font-bold px-2 py-1 rounded-full text-white bg-indigo-500 ml-2">📷 Foto Anexada</span>`
+                    : '';
+
+                itemDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-lg font-semibold text-gray-800">${record.nome}</h3>
+                        <div class="flex items-center">
+                            ${photoBadge}
+                            <span class="text-xs font-bold px-3 py-1 rounded-full text-white ${getBadgeClass(record.classificacao)}">${record.classificacao}</span>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-1">
+                        <span class="font-medium text-blue-700">Data/Hora:</span> ${dataOcorrencia} às ${horaOcorrencia}
+                    </p>
+                    <p class="text-sm text-gray-600 mb-3">
+                        <span class="font-medium text-blue-700">Doc:</span> ${record.tipoDocumento} (${record.numeroDocumento})
+                    </p>
+                    <button data-id="${record.id}" class="view-details-btn text-blue-500 hover:text-blue-700 font-semibold text-sm mr-4 transition-colors">
+                        Ver Detalhes
+                    </button>
+                    <button data-id="${record.id}" class="share-record-btn text-green-500 hover:text-green-700 font-semibold text-sm transition-colors">
+                        Partilhar
+                    </button>
+                    <button data-id="${record.id}" class="delete-record-btn text-red-500 hover:text-red-700 font-semibold text-sm ml-4 transition-colors">
+                        Eliminar
+                    </button>
+                    
+                    <div id="details-${record.id}" class="details-panel mt-3 p-3 bg-white border border-gray-200 rounded-md hidden text-sm">
+                        <!-- Detalhes completos serão injetados aqui -->
+                    </div>
+                `;
+                listContainer.appendChild(itemDiv);
+            });
+
+            // Adicionar listeners para os botões de Ação na lista
+            document.querySelectorAll('.view-details-btn').forEach(button => {
+                button.addEventListener('click', toggleDetails);
+            });
+            document.querySelectorAll('.share-record-btn').forEach(button => {
+                button.addEventListener('click', handleShareClick);
+            });
+            document.querySelectorAll('.delete-record-btn').forEach(button => {
+                button.addEventListener('click', handleDeleteClick);
+            });
+        }
+        
+        /**
+         * Retorna a classe CSS para o badge de classificação.
+         * @param {string} classification - Classificação da pessoa.
+         * @returns {string} Classes Tailwind.
+         */
+        function getBadgeClass(classification) {
+            switch (classification) {
+                case 'Suspeito':
+                    return 'bg-red-600';
+                case 'Vitima':
+                    return 'bg-green-600';
+                case 'Testemunha':
+                    return 'bg-yellow-600';
+                case 'Outro':
+                    return 'bg-gray-600';
+                default:
+                    return 'bg-blue-600';
+            }
+        }
+
+        /**
+         * Alterna a visibilidade do painel de detalhes.
+         */
+        function toggleDetails(event) {
+            const id = parseInt(event.target.getAttribute('data-id'));
+            const detailsPanel = document.getElementById(`details-${id}`);
+            const records = loadRecords();
+            const record = records.find(r => r.id === id);
+
+            if (detailsPanel.classList.contains('hidden')) {
+                
+                // Preparar o HTML da imagem, se existir
+                const imageHtml = record.fotoBase64 
+                    ? `<div class="mt-3 p-2 border border-blue-200 bg-blue-50 rounded-lg"><p class="font-bold mb-1 text-blue-700">Foto da Ocorrência:</p><img src="${record.fotoBase64}" class="w-full max-h-60 object-contain rounded-md shadow-md" alt="Foto da ocorrência"></div>`
+                    : '<p class="text-red-500 font-semibold mt-2">Nenhuma foto anexada.</p>';
+
+                // Preencher e mostrar detalhes
+                detailsPanel.innerHTML = `
+                    <p><span class="font-bold">Doc Validade:</span> ${record.validadeDocumento || 'N/A'}</p>
+                    <p><span class="font-bold">Nascimento:</span> ${record.dataNascimento ? new Date(record.dataNascimento + 'T00:00:00').toLocaleDateString('pt-PT') : 'N/A'}</p>
+                    <p><span class="font-bold">Estado Civil:</span> ${record.estadoCivil || 'N/A'}</p>
+                    <p><span class="font-bold">Profissão:</span> ${record.profissao || 'N/A'}</p>
+                    <p><span class="font-bold">Filiação:</span> ${record.filiacao || 'N/A'}</p>
+                    <p><span class="font-bold">Naturalidade:</span> ${record.naturalidade || 'N/A'}</p>
+                    <p><span class="font-bold">Morada:</span> ${record.morada || 'N/A'}</p>
+                    <p><span class="font-bold">Contacto:</span> ${record.contacto || 'N/A'}</p>
+                    <p class="mt-2"><span class="font-bold">Descrição Ocorrência:</span> ${record.descricaoOcorrencia || 'Sem descrição.'}</p>
+                    ${imageHtml}
+                    <p class="mt-2 text-xs text-gray-400">Guardado em: ${new Date(record.dataRegisto).toLocaleString('pt-PT')}</p>
+                `;
+                detailsPanel.classList.remove('hidden');
+                event.target.textContent = 'Ocultar Detalhes';
+            } else {
+                // Ocultar detalhes
+                detailsPanel.classList.add('hidden');
+                event.target.textContent = 'Ver Detalhes';
+            }
+        }
+
+        /**
+         * Lida com o clique no botão Partilhar.
+         */
+        function handleShareClick(event) {
+            const id = parseInt(event.target.getAttribute('data-id'));
+            const records = loadRecords();
+            const record = records.find(r => r.id === id);
+            if (record) {
+                shareRecord(record);
+            } else {
+                showMessage('Registo não encontrado para partilha.', 'error');
+            }
+        }
+        
+        /**
+         * Lida com o clique no botão Eliminar.
+         */
+        function handleDeleteClick(event) {
+            const id = parseInt(event.target.getAttribute('data-id'));
+            let records = loadRecords();
+            
+            // Filtrar o registo a ser eliminado
+            const initialLength = records.length;
+            records = records.filter(r => r.id !== id);
+            
+            if (records.length < initialLength) {
+                saveRecords(records);
+                showMessage('Registo eliminado com sucesso.');
+                renderRecordsList(); // Refrescar a lista
+            } else {
+                showMessage('Erro ao eliminar o registo.', 'error');
+            }
+        }
+        
+        /**
+         * Inicializa os campos de data e hora da ocorrência com o momento atual.
+         */
+        function initializeDateTimeFields() {
+            const now = new Date();
+            const today = now.toISOString().split('T')[0];
+            const time = now.toTimeString().split(' ')[0].substring(0, 5); // hh:mm
+
+            const dataField = document.getElementById('dataOcorrencia');
+            const horaField = document.getElementById('horaOcorrencia');
+            
+            if (dataField) dataField.value = today;
+            if (horaField) horaField.value = time;
+        }
+
+        // Inicialização da Aplicação
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDateTimeFields();
+            
+            // Adicionar listener ao novo campo de ficheiro para pré-visualização/Base64
+            fotoOcorrenciaInput.addEventListener('change', handleFileSelection);
+
+            // Mostrar a vista inicial por defeito
+            showView('home-view');
+        });
+    </script>
+</body>
+</html>
